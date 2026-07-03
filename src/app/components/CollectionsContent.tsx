@@ -49,6 +49,72 @@ const SHOES = [
     description: 'Built to withstand rough terrain with carbon flyplate protection and deep waffle mud grips.',
     rating: '4.9',
     sizes: ['8', '9', '10', '11', '12']
+  },
+  {
+    id: 'apex-vapor',
+    name: 'Apex Vapor',
+    category: "Women's Road Running",
+    price: 190.00,
+    image: '/shoes/apex-vapor.png',
+    color: 'Hyper Pink / Platinum',
+    description: "Super-responsive women's road racer engineered with a lightweight nylon plate and zone-tuned foam.",
+    rating: '4.9',
+    sizes: ['5', '6', '7', '8', '9', '10']
+  },
+  {
+    id: 'terra-zenith',
+    name: 'Terra Zenith',
+    category: "Women's Alpine Trail / Hiking",
+    price: 220.00,
+    image: '/shoes/terra-zenith.png',
+    color: 'Sage / Lilac',
+    description: "Rugged women's mountain trainer featuring dual-density grip rubber and weather-resistant upper.",
+    rating: '4.8',
+    sizes: ['5', '6', '7', '8', '9', '10']
+  },
+  {
+    id: 'court-empress',
+    name: 'Court Empress',
+    category: "Women's Agility Tennis / Court",
+    price: 165.00,
+    image: '/shoes/court-empress.png',
+    color: 'Mint Glow / White',
+    description: "Designed for high-impact lateral agility and baseline stability, featuring lightweight Zoom compression.",
+    rating: '4.7',
+    sizes: ['5', '6', '7', '8', '9', '10']
+  },
+  {
+    id: 'aero-strike',
+    name: 'Aero Strike',
+    category: 'Unisex Volleyball / Gym Court',
+    price: 175.00,
+    image: '/shoes/aero-strike.png',
+    color: 'Crimson Red / Black',
+    description: 'Explosive vertical cushion platform with wrap-around support cages for gym and court dominance.',
+    rating: '4.8',
+    sizes: ['7', '8', '9', '10', '11', '12', '13']
+  },
+  {
+    id: 'luna-lux',
+    name: 'Luna Lux',
+    category: "Women's Premium Lifestyle",
+    price: 140.00,
+    image: '/shoes/luna-lux.png',
+    color: 'Oatmeal / Rose Gold',
+    description: 'Ultra-comfortable daily wear trainer with a platform lift, plush padded collar, and elegant clean styling.',
+    rating: '4.6',
+    sizes: ['5', '6', '7', '8', '9', '10']
+  },
+  {
+    id: 'matrix-runner',
+    name: 'Matrix Runner',
+    category: 'Unisex CrossFit / Gym Trainer',
+    price: 160.00,
+    image: '/shoes/matrix-runner.png',
+    color: 'Cyber Yellow / Dark Grey',
+    description: 'Flat, stable heel platform with high-traction wrap side walls for heavy lifting and agility drills.',
+    rating: '4.7',
+    sizes: ['7', '8', '9', '10', '11', '12']
   }
 ];
 

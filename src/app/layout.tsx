@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Geist } from "next/font/google";
 import { CartProvider } from "./context/CartContext";
 import Navbar from "./components/Navbar";
+import SmoothScroll from "./components/SmoothScroll";
 import "./globals.css";
 
 const inter = Inter({
@@ -33,8 +34,10 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-[#050505] text-white flex flex-col font-sans">
         <CartProvider>
-          <Navbar />
-          {children}
+          <SmoothScroll>
+            <Navbar />
+            {children}
+          </SmoothScroll>
         </CartProvider>
       </body>
     </html>

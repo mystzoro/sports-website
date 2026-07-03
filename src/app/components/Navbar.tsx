@@ -4,11 +4,12 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, X, Plus, Minus, Trash2 } from 'lucide-react';
+import { ShoppingBag, X, Plus, Minus, Trash2, Menu } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { cart, updateQuantity, removeFromCart, isCartOpen, setIsCartOpen } = useCart();
 
@@ -27,9 +28,10 @@ export default function Navbar() {
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  // Close cart drawer on path change
+  // Close drawers on path change
   useEffect(() => {
     setIsCartOpen(false);
+    setIsMobileMenuOpen(false);
   }, [pathname, setIsCartOpen]);
 
   return (
@@ -82,7 +84,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right: Actions (Shopping Bag Icon & Shop CTA) */}
-          <div className="flex items-center space-x-6">
+          <div className="flex items-center space-x-4 sm:space-x-6">
             {/* Bag Icon Button */}
             <button
               onClick={() => setIsCartOpen(true)}
@@ -102,6 +104,15 @@ export default function Navbar() {
                   </motion.span>
                 )}
               </AnimatePresence>
+            </button>
+
+            {/* Mobile Menu Hamburger Button */}
+            <button
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="md:hidden p-2 text-white/80 hover:text-white transition-colors hover:scale-105 active:scale-95 focus:outline-none"
+              aria-label="Open Navigation Menu"
+            >
+              <Menu className="w-5 h-5" />
             </button>
 
             <Link
@@ -251,6 +262,78 @@ export default function Navbar() {
                   </p>
                 </div>
               )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Navigation Slide-out Drawer */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <>
+            {/* Backdrop Blur Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.6 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="fixed inset-0 bg-black z-50 backdrop-blur-sm md:hidden"
+            />
+
+            {/* Mobile Menu Drawer Panel */}
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'tween', duration: 0.3, ease: 'easeInOut' }}
+              className="fixed left-0 top-0 h-screen w-[280px] sm:w-[320px] bg-[#0A0A0C]/95 border-r border-white/5 z-50 p-6 flex flex-col justify-between shadow-[[15px_0_40px_rgba(0,0,0,0.8)]] md:hidden"
+            >
+              <div className="space-y-8">
+                {/* Header */}
+                <div className="flex justify-between items-center pb-4 border-b border-white/5">
+                  <span className="font-sans font-black text-sm tracking-tighter text-white">
+                    SHOE <span className="text-[#FF6B00]">WORLD</span>
+                  </span>
+                  <button
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="p-1 hover:bg-white/5 rounded-full text-white/50 hover:text-white transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Mobile Links */}
+                <nav className="flex flex-col space-y-6 text-xs font-bold uppercase tracking-widest">
+                  {[
+                    { label: 'Home', path: '/' },
+                    { label: 'Collections', path: '/collections' },
+                    { label: 'Technology', path: '/technology' },
+                    { label: 'About', path: '/about' },
+                    { label: 'Contact', path: '/contact' }
+                  ].map((link) => {
+                    const isActive = pathname === link.path;
+                    return (
+                      <Link
+                        key={link.label}
+                        href={link.path}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`py-2 border-b border-white/[0.02] flex items-center justify-between transition-colors duration-300 hover:text-[#FF6B00] ${
+                          isActive ? 'text-white font-extrabold border-l-2 border-l-[#FF6B00] pl-3' : 'text-white/60'
+                        }`}
+                      >
+                        <span>{link.label}</span>
+                        {isActive && <span className="w-1.5 h-1.5 bg-[#FF6B00] rounded-full" />}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              {/* Mobile Drawer Footer */}
+              <div className="pt-6 border-t border-white/5 text-[9px] text-white/30 uppercase tracking-widest font-mono text-center space-y-1">
+                <p>© 2026 Shoe World.</p>
+                <p>Designed for the Future.</p>
+              </div>
             </motion.div>
           </>
         )}

@@ -91,28 +91,6 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
     }
   }, [loaded]);
 
-  // 3. Initialize Lenis Smooth Scroll
-  useEffect(() => {
-    if (!loaded) return;
-
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
-    });
-
-    function raf(time: number) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-
-    requestAnimationFrame(raf);
-
-    return () => {
-      lenis.destroy();
-    };
-  }, [loaded]);
 
   // 4. Bind Image Frame Sync to GSAP ScrollTrigger
   useEffect(() => {
@@ -184,11 +162,15 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
     return () => window.removeEventListener('resize', handleResize);
   }, [loaded]);
 
-  // 6. 60fps Canvas Loop
+  // 6. 60fps Canvas Loop (Optimized to prevent static rendering lags)
   useEffect(() => {
     if (!loaded) return;
 
     let animationFrameId: number;
+    let lastFrame = -1;
+    let lastFloatOffset = -999999;
+    let lastWidth = -1;
+    let lastHeight = -1;
 
     const tick = () => {
       const canvas = canvasRef.current;
@@ -200,32 +182,45 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
       if (canvas && ctx && images.length > 0) {
         const img = images[currentFrame];
         if (img) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-          const canvasRatio = canvas.width / canvas.height;
-          const imgRatio = img.width / img.height;
-          
-          let drawWidth = canvas.width;
-          let drawHeight = canvas.height;
-          let offsetX = 0;
-          let offsetY = 0;
-
-          if (canvasRatio > imgRatio) {
-            drawWidth = canvas.height * imgRatio;
-            offsetX = (canvas.width - drawWidth) / 2;
-          } else {
-            drawHeight = canvas.width / imgRatio;
-            offsetY = (canvas.height - drawHeight) / 2;
-          }
-
-          // Floating motion for hero stage
+          // Calculate float offset only for hero stage
+          let floatOffset = 0;
           if (progress < 0.20) {
             const amplitude = 12 * (1 - progress / 0.20);
-            const floatOffset = Math.sin(Date.now() * 0.0018) * amplitude;
-            offsetY += floatOffset;
+            floatOffset = Math.sin(Date.now() * 0.0018) * amplitude;
           }
 
-          ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+          const floatDiff = Math.abs(floatOffset - lastFloatOffset);
+          const sizeChanged = canvas.width !== lastWidth || canvas.height !== lastHeight;
+
+          // Redraw only when the frame, size, or float offset updates significantly
+          if (currentFrame !== lastFrame || floatDiff > 0.02 || sizeChanged) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const canvasRatio = canvas.width / canvas.height;
+            const imgRatio = img.width / img.height;
+            
+            let drawWidth = canvas.width;
+            let drawHeight = canvas.height;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            if (canvasRatio > imgRatio) {
+              drawWidth = canvas.height * imgRatio;
+              offsetX = (canvas.width - drawWidth) / 2;
+            } else {
+              drawHeight = canvas.width / imgRatio;
+              offsetY = (canvas.height - drawHeight) / 2;
+            }
+
+            offsetY += floatOffset;
+
+            ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+
+            lastFrame = currentFrame;
+            lastFloatOffset = floatOffset;
+            lastWidth = canvas.width;
+            lastHeight = canvas.height;
+          }
         }
       }
 
@@ -239,7 +234,7 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
     };
   }, [loaded]);
 
-  // 7. Scroll helper to target specific progression
+  // 7. Scroll helper to target specific progression using global Lenis instance
   const scrollToSection = (sectionIndex: number) => {
     const container = containerRef.current;
     if (!container) return;
@@ -251,10 +246,14 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
     const startScrollY = window.scrollY + rect.top;
     const targetScrollY = startScrollY + (container.clientHeight - window.innerHeight) * progressVal;
 
-    window.scrollTo({
-      top: targetScrollY,
-      behavior: 'smooth',
-    });
+    if (typeof window !== 'undefined' && (window as any).lenis) {
+      (window as any).lenis.scrollTo(targetScrollY, { duration: 1.2 });
+    } else {
+      window.scrollTo({
+        top: targetScrollY,
+        behavior: 'smooth',
+      });
+    }
   };
 
   // 8. Add to Cart action handler
@@ -371,7 +370,7 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
           <div className="max-w-7xl mx-auto px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 py-28 relative">
             
             {/* LEFT COLUMN: Pinned Studio Viewport */}
-            <div className="lg:col-span-7 h-[65vh] lg:h-[82vh] lg:sticky lg:top-24 flex items-center justify-center z-20">
+            <div className="lg:col-span-7 h-[45vh] sm:h-[50vh] lg:h-[82vh] sticky top-20 lg:top-24 flex items-center justify-center z-10 w-full">
               <div 
                 className="w-full h-full rounded-3xl border border-white/5 relative overflow-hidden flex items-center justify-center shadow-2xl transition-colors duration-500 shadow-black"
                 style={{ backgroundColor: sampledBgColor }}
@@ -437,10 +436,10 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
             </div>
 
             {/* RIGHT COLUMN: Scrollable Configurator Sidebar */}
-            <div className="lg:col-span-5 flex flex-col space-y-[28vh] pb-[15vh] z-10">
+            <div className="lg:col-span-5 flex flex-col space-y-[12vh] lg:space-y-[20vh] pb-[15vh] z-20">
               
               {/* SECTION 0: Swatches & Customize Info */}
-              <section id="origin" className="pt-6 space-y-6">
+              <section id="origin" className="glass p-6 md:p-8 rounded-3xl border border-white/5 space-y-6">
                 <div className="space-y-2">
                   <span className="text-[10px] tracking-[0.25em] text-[#FF6B00] uppercase font-black">
                     Shoe World Universe
@@ -524,7 +523,7 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
               </section>
 
               {/* SECTION 1: Internal Anatomy Specs */}
-              <section id="technology" className="space-y-6">
+              <section id="technology" className="glass p-6 md:p-8 rounded-3xl border border-white/5 space-y-6">
                 <div className="flex items-center space-x-2">
                   <span className="h-[1px] w-8 bg-[#FF6B00]" />
                   <span className="text-[10px] tracking-[0.25em] uppercase text-[#FF6B00] font-black font-mono">
@@ -567,7 +566,7 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
               </section>
 
               {/* SECTION 2: Material Layers Cards */}
-              <section id="performance" className="space-y-6">
+              <section id="performance" className="glass p-6 md:p-8 rounded-3xl border border-white/5 space-y-6">
                 <div className="flex items-center space-x-2">
                   <span className="h-[1px] w-8 bg-[#FF6B00]" />
                   <span className="text-[10px] tracking-[0.25em] uppercase text-[#FF6B00] font-black font-mono">
@@ -607,7 +606,7 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
               </section>
 
               {/* SECTION 3: Velocity Outsole */}
-              <section id="about" className="space-y-6">
+              <section id="about" className="glass p-6 md:p-8 rounded-3xl border border-white/5 space-y-6">
                 <div className="flex items-center space-x-2">
                   <span className="h-[1px] w-8 bg-[#FF6B00]" />
                   <span className="text-[10px] tracking-[0.25em] uppercase text-[#FF6B00] font-black font-mono">
@@ -629,7 +628,7 @@ export default function ShoeWorldLanding({ initialFrames }: ShoeWorldLandingProp
               </section>
 
               {/* SECTION 4: Size Selector & Add to Bag */}
-              <section id="contact" className="space-y-6 pt-4 border-t border-white/5">
+              <section id="contact" className="glass p-6 md:p-8 rounded-3xl border border-white/5 space-y-6">
                 <div className="flex items-center space-x-2">
                   <span className="h-[1px] w-8 bg-[#FF6B00]" />
                   <span className="text-[10px] tracking-[0.25em] uppercase text-[#FF6B00] font-black font-mono">
